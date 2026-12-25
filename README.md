@@ -6,13 +6,11 @@ Download images from a URL, optimize them with [sharp](https://sharp.pixelplumbi
 
 ## Install
 
-From npm:
+Needs Node 18.17 or newer.
 
-```bash
-npm install azelf
-```
+> **The npm release is behind this repository.** `azelf@1.1.0` (January 2023) has no `output: 'buffer'`, and it exits your process when a download fails instead of throwing. Until a new version is published, use a clone for everything below.
 
-From this repository (after clone):
+From this repository:
 
 ```bash
 git clone https://github.com/ikrishg/verstappen.git
@@ -21,7 +19,13 @@ yarn install
 yarn build
 ```
 
-## Usage (npm)
+From npm (older, see above):
+
+```bash
+npm install azelf
+```
+
+## Usage
 
 ```js
 const path = require('path')
@@ -36,7 +40,9 @@ const { azelf } = require('azelf')
 })().catch(console.error)
 ```
 
-Creates `images/photo.webp` (and creates `directory` if it is missing).
+Creates `images/photo.webp` (and creates `directory` if it is missing). Photos are rotated upright using their EXIF orientation, and other metadata is dropped. Animated images keep only their first frame.
+
+The promise rejects if the download fails, is cut off, is over 50 MiB, or is not an image.
 
 ### Return a buffer
 
@@ -62,7 +68,7 @@ const { azelf } = require('azelf')
 | Option | Default | Description |
 | --- | --- | --- |
 | `quality` | `80` | Compression quality (1–100) for webp/jpeg/png output |
-| `webp` | `true` | Convert to WebP; when `false`, format follows `name` extension |
+| `webp` | `true` | Convert to WebP; when `false`, format follows the `name` extension: `.png` or `.webp`, otherwise JPEG |
 | `directory` | `process.cwd()` | Output folder when `output` is `'file'` |
 | `output` | `'file'` | `'file'` writes to disk; `'buffer'` returns a `Buffer` |
 
@@ -80,11 +86,10 @@ See `examples/index.js`.
 
 ```bash
 yarn install
-yarn build
+yarn test
 node examples/index.js
 ```
 
 ## Support
 
-- [GitHub Discussions](https://github.com/ikrishg/verstappen/discussions)
 - [Issues](https://github.com/ikrishg/verstappen/issues)
