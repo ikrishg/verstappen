@@ -114,17 +114,17 @@ export async function azelf (
   options: AzelfOptions = {}
 ): Promise<void | Buffer> {
   const trevenant = new Trevenant()
-  const resolved: Required<
-    Pick<AzelfOptions, 'quality' | 'webp' | 'output' | 'directory'>
-  > = {
+  const resolved = {
     quality: options.quality ?? defaultOptions.quality,
     webp: options.webp ?? defaultOptions.webp,
-    output: options.output ?? defaultOptions.output,
-    directory: options.directory ?? process.cwd()
+    output: options.output ?? defaultOptions.output
   }
 
+  // Resolved only for file output: a buffer needs no working directory.
+  const directory =
+    resolved.output === 'file' ? path.resolve(options.directory ?? '.') : ''
+
   if (resolved.output === 'file') {
-    const directory = path.resolve(resolved.directory)
     trevenant.debug(`Directory set to: ${directory}`)
 
     if (!fs.existsSync(directory)) {
@@ -161,7 +161,6 @@ export async function azelf (
       return buffer
     }
 
-    const directory = path.resolve(resolved.directory)
     const filePath = path.join(directory, name)
     trevenant.debug(`Saving image to ${filePath}`)
     await encode(encoder.toFile(filePath))

@@ -6,7 +6,7 @@
   "type": "commonjs",
   "scripts": {
     "build": "tsc",
-    "test": "yarn build && node --test test/*.test.js",
+    "test": "yarn build && node test/azelf.test.js",
     "prepack": "tsc",
     "release": "semantic-release"
   },
@@ -22,7 +22,7 @@
     "web",
     "verstappen"
   ],
-  "author": "Krish Gupta (https://krishg.com)",
+  "author": "Krish Gupta <i@krishg.com> (https://krishg.com)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/ikrishg/verstappen/issues"
@@ -61,6 +61,6 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=18.17.0"
+    "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
   }
 }

@@ -42,6 +42,7 @@ before(async () => {
     res.writeHead(404).end()
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  server.unref() // Node 18 runs after() only once nothing keeps the process alive
   base = `http://127.0.0.1:${server.address().port}`
 })
 
@@ -81,6 +82,11 @@ test('uses the working directory at call time', async () => {
     process.chdir(cwd)
   }
   await fs.access(path.join(dir, 'cwd.webp'))
+})
+
+test('buffer output works without a working directory', async (t) => {
+  t.mock.method(process, 'cwd', () => { throw new Error('ENOENT') })
+  assert.ok(await azelf(`${base}/image.png`, 'a.webp', { output: 'buffer' }))
 })
 
 for (const [route, message] of [
