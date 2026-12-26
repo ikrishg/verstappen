@@ -2,6 +2,7 @@ import sharp from 'sharp'
 import fs from 'node:fs'
 import path from 'node:path'
 import { Readable, Transform } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import Trevenant from 'trevenant'
 
@@ -15,14 +16,11 @@ export interface AzelfOptions {
   output?: 'file' | 'buffer'
 }
 
-const defaultOptions: Required<
-  Pick<AzelfOptions, 'quality' | 'webp' | 'output' | 'directory'>
-> = {
+const defaultOptions = {
   quality: 80,
   webp: true,
-  output: 'file',
-  directory: process.cwd()
-}
+  output: 'file'
+} as const
 
 async function cancelResponseBody (
   response: Response
@@ -32,25 +30,20 @@ async function cancelResponseBody (
   }
 }
 
-function limitDownloadSize (
-  source: Readable,
-  maxBytes: number
-): Readable {
+function limitDownloadSize (maxBytes: number): Transform {
   let total = 0
-  const limiter = new Transform({
+  return new Transform({
     transform (chunk: Buffer, _encoding, callback) {
       total += chunk.length
       if (total > maxBytes) {
         callback(
           new Error(`Download exceeded size limit of ${maxBytes} bytes`)
         )
-        source.destroy()
         return
       }
       callback(null, chunk)
     }
   })
-  return source.pipe(limiter)
 }
 
 async function openDownloadStream (
@@ -80,34 +73,24 @@ async function openDownloadStream (
     throw new Error(`No response body when downloading ${url}`)
   }
 
-  const nodeStream = Readable.fromWeb(
-    response.body as WebReadableStream<Uint8Array>
-  )
-  return limitDownloadSize(nodeStream, maxBytes)
+  return Readable.fromWeb(response.body as WebReadableStream<Uint8Array>)
 }
 
-function buildPipeline (
-  input: Readable,
+function buildEncoder (
   name: string,
-  options: Required<Pick<AzelfOptions, 'quality' | 'webp'>>
+  { quality, webp }: Required<Pick<AzelfOptions, 'quality' | 'webp'>>
 ): sharp.Sharp {
-  let pipeline = sharp()
+  // Metadata is dropped, so apply the EXIF rotation to the pixels first.
+  const encoder = sharp().autoOrient()
+  const ext = path.extname(name).toLowerCase()
 
-  if (options.webp) {
-    pipeline = pipeline.webp({ quality: options.quality })
-  } else {
-    const ext = path.extname(name).toLowerCase()
-    if (ext === '.png') {
-      pipeline = pipeline.png({ quality: options.quality })
-    } else if (ext === '.webp') {
-      pipeline = pipeline.webp({ quality: options.quality })
-    } else {
-      pipeline = pipeline.jpeg({ quality: options.quality })
-    }
+  if (webp || ext === '.webp') {
+    return encoder.webp({ quality })
   }
-
-  input.pipe(pipeline)
-  return pipeline
+  if (ext === '.png') {
+    return encoder.png({ quality })
+  }
+  return encoder.jpeg({ quality })
 }
 
 export async function azelf (
@@ -131,17 +114,17 @@ export async function azelf (
   options: AzelfOptions = {}
 ): Promise<void | Buffer> {
   const trevenant = new Trevenant()
-  const resolved: Required<
-    Pick<AzelfOptions, 'quality' | 'webp' | 'output' | 'directory'>
-  > = {
+  const resolved = {
     quality: options.quality ?? defaultOptions.quality,
     webp: options.webp ?? defaultOptions.webp,
-    output: options.output ?? defaultOptions.output,
-    directory: options.directory ?? defaultOptions.directory
+    output: options.output ?? defaultOptions.output
   }
 
+  // Resolved only for file output: a buffer needs no working directory.
+  const directory =
+    resolved.output === 'file' ? path.resolve(options.directory ?? '.') : ''
+
   if (resolved.output === 'file') {
-    const directory = path.resolve(resolved.directory)
     trevenant.debug(`Directory set to: ${directory}`)
 
     if (!fs.existsSync(directory)) {
@@ -156,7 +139,16 @@ export async function azelf (
     trevenant.debug(`Compression with ${resolved.quality}% quality`)
 
     const downloadStream = await openDownloadStream(url)
-    const image = buildPipeline(downloadStream, name, resolved)
+    const encoder = buildEncoder(name, resolved)
+    // pipeline() destroys the encoder when the download fails part-way, so a
+    // broken connection rejects here instead of crashing or hanging the process.
+    const encode = async <T>(output: Promise<T>): Promise<T> => {
+      const [result] = await Promise.all([
+        output,
+        pipeline(downloadStream, limitDownloadSize(MAX_DOWNLOAD_BYTES), encoder)
+      ])
+      return result
+    }
 
     if (resolved.webp) {
       trevenant.info('Converting image to webp')
@@ -164,15 +156,14 @@ export async function azelf (
 
     if (resolved.output === 'buffer') {
       trevenant.debug('Returning optimized image as buffer')
-      const buffer = await image.toBuffer()
+      const buffer = await encode(encoder.toBuffer())
       trevenant.success('Image optimized in memory')
       return buffer
     }
 
-    const directory = path.resolve(resolved.directory)
     const filePath = path.join(directory, name)
     trevenant.debug(`Saving image to ${filePath}`)
-    await image.toFile(filePath)
+    await encode(encoder.toFile(filePath))
     trevenant.success(`Image saved to ${filePath}`)
   } catch (error) {
     const message =

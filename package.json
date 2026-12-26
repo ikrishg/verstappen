@@ -6,6 +6,8 @@
   "type": "commonjs",
   "scripts": {
     "build": "tsc",
+    "test": "yarn build && node test/azelf.test.js",
+    "prepack": "tsc",
     "release": "semantic-release"
   },
   "repository": {
@@ -20,7 +22,7 @@
     "web",
     "verstappen"
   ],
-  "author": "Krish Gupta <hey@krsh.eu.org>",
+  "author": "Krish Gupta <i@krishg.com> (https://krishg.com)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/ikrishg/verstappen/issues"
@@ -28,11 +30,9 @@
   "homepage": "https://github.com/ikrishg/verstappen#readme",
   "dependencies": {
     "@types/node": "22.15.29",
-    "optipng-bin": "^9.0.0",
-    "pngcrush-bin": "^7.0.0",
     "sharp": "^0.34.0",
-    "svgo": "^3.0.2",
-    "trevenant": "^1.0.0"
+    "trevenant": "^1.0.0",
+    "tslib": "^2.8.1"
   },
   "devDependencies": {
     "@semantic-release/changelog": "6.0.3",
@@ -41,7 +41,6 @@
     "@semantic-release/github": "11.0.3",
     "@semantic-release/npm": "12.0.1",
     "@semantic-release/release-notes-generator": "14.1.0",
-    "@types/sharp": "0.32.0",
     "@typescript-eslint/eslint-plugin": "8.57.0",
     "eslint": "9.28.0",
     "eslint-config-love": "120.0.0",
@@ -52,7 +51,6 @@
     "prettier": "3.8.1",
     "prettier-config-standard": "7.0.0",
     "semantic-release": "24.2.5",
-    "tsc": "2.0.4",
     "typescript": "5.9.3"
   },
   "types": "types/index.d.ts",
@@ -61,5 +59,8 @@
     "types",
     "README.md",
     "LICENSE"
-  ]
+  ],
+  "engines": {
+    "node": "^18.17.0 || ^20.3.0 || >=21.0.0"
+  }
 }
