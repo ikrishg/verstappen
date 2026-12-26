@@ -6,7 +6,7 @@ Download images from a URL, optimize them with [sharp](https://sharp.pixelplumbi
 
 ## Install
 
-Runs on Node 18.17+, 20.3+ or 21 and newer. Working on this repository needs Node 20.8.1 or newer, because of its development tools.
+Runs on Node 18.17+, 20.3+ or 21 and newer. Working on this repository needs Node 20.9.0 or newer, because of its development tools.
 
 > **The npm release is behind this repository.** `azelf@1.1.0` (January 2023) has no `output: 'buffer'`, and it exits your process when a download fails instead of throwing. Until a new version is published, use a clone for everything below.
 
